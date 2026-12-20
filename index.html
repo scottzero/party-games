@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Scott's 10</title>
-<meta name="claude:search" content="Scott's 10 is a multiplayer rummy-style card game played in the browser, where friends join one table by code from their phones over a direct peer-to-peer connection. Each round players draw, discard and try to lay down a set goal such as two sets of three or a run of seven, climbing ten rungs of a ladder. It looks like a clean, colorful card table and bright tinted number cards in coral, amber, teal and indigo, each with its own shape, wilds and skip cards. It also has a blackjack table for up to ten players against a bouncy rubber-hose-style cartoon dealer in a black hoodie, using play-money chips with little faces, and a built-in table chat. Similar to rummy and other phase-style card games.">
+<meta name="claude:search" content="Scott's 10 is a multiplayer rummy-style card game played in the browser, where friends join one table by code from their phones over a direct peer-to-peer connection. Each round players draw, discard and try to lay down a set goal such as two sets of three or a run of seven, climbing ten rungs of a ladder. It looks like a clean, colorful card table and bright tinted number cards in coral, amber, teal and indigo, each with its own shape, wilds and skip cards. It also has a blackjack table for up to ten players against a bouncy rubber-hose-style cartoon dealer face that cycles through expressions, using play-money chips with little faces, and a built-in table chat. Similar to rummy and other phase-style card games.">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lilita+One&display=swap" rel="stylesheet">
@@ -69,7 +69,7 @@ input{font:700 16px Inter,system-ui,sans-serif;min-height:48px;padding:0 14px;bo
   <h2>Code</h2>
   <div class="big" id="lcode"></div>
   <p class="note">Friends open this same page, type their name and this code, then tap Join. <b id="hostnote">Keep this screen on: your phone is running the table.</b></p>
-  <div class="modes" id="modes"><button data-m="p10">Scott's 10<small>2–7 players</small></button><button data-m="bj">Blackjack<small>1–10 vs Dealer Scott</small></button></div>
+  <div class="modes" id="modes"><button data-m="p10">Scott's 10<small>2–7 players</small></button><button data-m="bj">Blackjack<small>1–10 vs the dealer</small></button></div>
   <ul id="plist"></ul>
   <div class="row"><button id="startgame" class="hide">Deal the cards</button><button id="leave" class="ghost">Leave</button></div>
   <p class="note" id="lwait"></p>
@@ -176,7 +176,8 @@ body.dragging{cursor:grabbing;user-select:none}
 .robot .armL{transform-origin:54px 88px;animation:swingL .5s ease-in-out infinite alternate}
 .robot .armR{transform-origin:106px 88px;animation:swingR .5s ease-in-out infinite alternate}
 .robot .ant{transform-origin:80px 30px;animation:wob .5s ease-in-out infinite alternate}
-.robot .eyes{transform-origin:80px 50px;animation:blink 3.5s infinite}
+.robot .ex{opacity:0;transform-origin:80px 70px;animation:ex 12s infinite}
+@keyframes ex{0%{opacity:1;transform:scale(.7)}1.5%{transform:scale(1.12,.9)}3%{transform:scale(.96,1.05)}4.5%{transform:none}16.5%{opacity:1}16.7%,100%{opacity:0}}
 .robot .talk{transform-box:fill-box;transform-origin:center;animation:talk .25s ease-in-out infinite alternate}
 .robot .blinky{animation:led 1s steps(2) infinite}
 .robot.happy .armL{animation:waveL .22s ease-in-out infinite alternate}
@@ -620,33 +621,21 @@ function chipSVG(v,size=52){const[c,k]=CHIP[v];let edge='';for(let i=0;i<8;i++)e
 const BILL=`<svg width="40" height="22" viewBox="0 0 40 22" aria-hidden="true"><rect x="1" y="1" width="38" height="20" rx="3" fill="#d4f5e4" stroke="#2c9a6c" stroke-width="1.5"/><ellipse cx="20" cy="11" rx="7" ry="7.5" fill="#fff" stroke="#2c9a6c"/><ellipse cx="17.5" cy="9.5" rx="1.3" ry="2" fill="#111"/><ellipse cx="22.5" cy="9.5" rx="1.3" ry="2" fill="#111"/><path d="M17 13q3 2.6 6 0" stroke="#2c9a6c" stroke-width="1.3" fill="none" stroke-linecap="round"/><text x="5" y="8" font-size="5" font-family="Inter,sans-serif" font-weight="700" fill="#2c9a6c">SB</text><text x="35" y="19" text-anchor="end" font-size="5" font-family="Inter,sans-serif" font-weight="700" fill="#2c9a6c">SB</text></svg>`;
 function pieEye(x,y,dir=1){return `<ellipse cx="${x}" cy="${y}" rx="10" ry="13" fill="#fff" stroke="#111" stroke-width="3"/><ellipse cx="${x+2*dir}" cy="${y+2}" rx="5" ry="8" fill="#111"/><path d="M${x+2*dir} ${y-1}l${3*dir} -6l${2*dir} 4z" fill="#fff"/>`}
 function robot(m){
-  const SK='#a8714f',HD='#1f1f22',HR='#161616';
-  const pe=(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="7" ry="9" fill="#fff" stroke="#111" stroke-width="2.5"/><ellipse cx="${x+1.5}" cy="${y+1.5}" rx="3.6" ry="5.6" fill="#111"/><path d="M${x+1.5} ${y-.5}l2.2-4.5l1.6 3z" fill="#fff"/>`;
-  const eyes=m==='sad'?`<path d="M64 45l9 9M73 45l-9 9M87 45l9 9M96 45l-9 9" stroke="#111" stroke-width="3.5" stroke-linecap="round"/>`:`<g class="eyes">${pe(68,50)}${pe(91,50)}</g>`;
-  const brows=m==='sad'?`<path d="M60 40l14 4M100 40l-14 4" stroke="${HR}" stroke-width="5" stroke-linecap="round"/>`
-    :m==='happy'?`<path d="M60 38q8-6 16-1M84 37q8-5 16 1" stroke="${HR}" stroke-width="5" fill="none" stroke-linecap="round"/>`
-    :`<path d="M60 36q8-8 16-2" stroke="${HR}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M84 39q8-3 16 1" stroke="${HR}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
-  const mouth=m==='happy'?`<path d="M68 70q12 14 24 0z" fill="#5a2a1e" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/><path d="M70 71h20l-2 3h-16z" fill="#fff"/>`
-    :m==='sad'?`<path d="M70 76q10-7 20 0" stroke="#e8c3ae" stroke-width="3.5" fill="none" stroke-linecap="round"/>`
-    :`<path class="talk" d="M71 72q9 6 18 0" stroke="#e8c3ae" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
-  const glove=(x,y)=>`<circle cx="${x}" cy="${y}" r="10" fill="#fff" stroke="#111" stroke-width="3"/><path d="M${x-6} ${y-4}h12" stroke="#111" stroke-width="2.5" stroke-linecap="round"/><path d="M${x-3} ${y+1}v5M${x+3} ${y+1}v5" stroke="#111" stroke-width="2" stroke-linecap="round"/>`;
-  const curls=[56,63,70,77,84,91,98,104].map((x,i)=>`<circle cx="${x}" cy="${27+(i%2)*3}" r="6.5" fill="${HR}"/>`).join('');
-  return `<svg class="robot ${m}" viewBox="0 0 160 132" aria-label="Dealer Scott"><g class="rb">
-    <g class="armL"><path d="M54 92C34 92 24 104 20 116" stroke="${HD}" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M54 92C34 92 24 104 20 116" stroke="#111" stroke-width="2" fill="none" stroke-linecap="round" opacity=".6"/>${glove(20,116)}</g>
-    <g class="armR"><path d="M106 92C126 92 136 104 140 116" stroke="${HD}" stroke-width="10" fill="none" stroke-linecap="round"/>${glove(140,116)}</g>
-    <path d="M44 132v-26q0-26 36-26t36 26v26z" fill="${HD}" stroke="#111" stroke-width="3.5"/>
-    <path d="M74 86l-3 22M86 86l3 22" stroke="#e9e9e9" stroke-width="2" stroke-linecap="round"/><circle cx="71" cy="109" r="2" fill="#e9e9e9"/><circle cx="89" cy="109" r="2" fill="#e9e9e9"/>
-    <text x="80" y="124" text-anchor="middle" font-family="Lilita One,Inter,sans-serif" font-size="11" fill="#f25f5c">S10</text>
-    <ellipse cx="80" cy="54" rx="44" ry="44" fill="${HD}" stroke="#111" stroke-width="3.5"/>
-    <ellipse cx="50" cy="58" rx="5" ry="7" fill="${SK}" stroke="#111" stroke-width="2.5"/><ellipse cx="110" cy="58" rx="5" ry="7" fill="${SK}" stroke="#111" stroke-width="2.5"/>
-    <circle cx="49" cy="66" r="2.3" fill="#fff" stroke="#111" stroke-width="1"/><circle cx="111" cy="66" r="2.3" fill="#fff" stroke="#111" stroke-width="1"/>
-    <path d="M52 50q0-26 28-26t28 26v14q0 26-28 26t-28-26z" fill="${SK}" stroke="#111" stroke-width="3"/>
-    <g class="ant">${curls}</g>
-    <path d="M52 56q0 32 28 34q28-2 28-34q-6 14-14 16q-14-6-28 0q-8-2-14-16z" fill="${HR}"/>
-    <path d="M68 66q12-6 24 0q-2 4-12 3q-10 1-12-3z" fill="${HR}"/>
-    <circle cx="61" cy="62" r="4.5" fill="#f25f5c" opacity=".3"/><circle cx="99" cy="62" r="4.5" fill="#f25f5c" opacity=".3"/>
-    <path d="M79 54q-4 8 1 10q3 1 5-1" stroke="#111" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-    ${brows}${eyes}${mouth}</g></svg>`}
+  const pe=(x,y,dx=1.5,dy=1.5,s=1)=>`<ellipse cx="${x}" cy="${y}" rx="${9*s}" ry="${12*s}" fill="#fff" stroke="#111" stroke-width="3"/><ellipse cx="${x+dx}" cy="${y+dy}" rx="${4.5*s}" ry="${7*s}" fill="#111"/><path d="M${x+dx} ${y+dy-2}l2.6-5l1.8 3.4z" fill="#fff"/>`;
+  const L='stroke="#111" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+  const X={
+    smile:`${pe(62,58)}${pe(98,58)}<path d="M58 82q22 22 44 0" ${L}/>`,
+    wink:`${pe(62,58)}<path d="M88 60q10-8 20 0" ${L}/><path d="M60 84q20 14 40-4" ${L}/><path d="M86 40l18 4" ${L}/>`,
+    wow:`${pe(62,58,0,0,1.15)}${pe(98,58,0,0,1.15)}<path d="M50 36q10-8 20-2M90 34q10-6 20 2" ${L}/><ellipse cx="80" cy="90" rx="8" ry="10" fill="#111"/>`,
+    cool:`<path d="M44 52h72v8q-2 12-16 12h-8q-10 0-12-10h-0q-2 10-12 10h-8q-14 0-16-12z" fill="#111"/><path d="M50 56l8-4M88 56l8-4" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M62 86q18 10 36-2" ${L}/>`,
+    think:`${pe(62,58,-2,-4)}${pe(98,58,-2,-4)}<path d="M50 38q10-10 22-4M90 42h20" ${L}/><path d="M64 88q6-6 12 0t12 0t10-2" ${L}/>`,
+    laugh:`<path d="M52 60q10-12 20 0M88 60q10-12 20 0" ${L}/><path d="M56 78h48q-4 24-24 24t-24-24z" fill="#111" stroke="#111" stroke-width="3" stroke-linejoin="round"/><path d="M66 92q14-8 28 0q-4 8-14 8t-14-8z" fill="#f25f5c"/>`,
+    sad:`<path d="M54 50l14 14M68 50l-14 14M92 50l14 14M106 50l-14 14" ${L}/><path d="M60 94q20-16 40 0" ${L}/>`};
+  const face=m==='happy'?`<g>${X.laugh}</g>`:m==='sad'?`<g>${X.sad}</g>`:['smile','wink','wow','cool','think','laugh'].map((k,i)=>`<g class="ex" style="animation-delay:${-i*2}s">${X[k]}</g>`).join('');
+  return `<svg class="robot ${m}" viewBox="0 0 160 132" aria-label="Dealer"><g class="rb">
+    <circle cx="80" cy="68" r="56" fill="#fdf0d8" stroke="#111" stroke-width="4"/>
+    <circle cx="46" cy="80" r="7" fill="#f25f5c" opacity=".35"/><circle cx="114" cy="80" r="7" fill="#f25f5c" opacity=".35"/>
+    ${face}</g></svg>`}
 
 let seenC=new Set(),shownBank=null,bankAnim=null;
 function pcard(c,key,hidden,flip){const nw=!seenC.has(key);seenC.add(key);
