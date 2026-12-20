@@ -495,6 +495,7 @@ $('acts').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)retur
   if(a==='clear'){slots=slots.map(()=>[]);sel.clear();render()}
   if(a==='disc')doDiscard([...sel][0]);
   if(a==='hop')doDiscard([...sel][0],b.dataset.t);
+  if(a==='hoprand'){const t=hopTargets();if(t.length)doDiscard([...sel][0],t[Math.random()*t.length|0].id)}
   if(a==='sort'){order=[];render()}
   if(a==='draw')doDraw(false);
   if(a==='take')doDraw(true);
@@ -724,7 +725,7 @@ function render(){renderChat();{const dk=!$('bjdock').classList.contains('hide')
   let acts='';
   if(mine&&G.phase==='draw'){const top=G.discard.at(-1);acts+=`<button data-a="draw">Draw from deck</button><button class="ghost" data-a="take" ${top&&top.k!=='h'?'':'disabled'}>Take discard</button>`}
   if(canPlay){
-    if(hopPick)acts='<p class="note" style="width:100%;text-align:center;margin:0">Who do you want to skip?</p>'+hopTargets().map(p=>`<button data-a="hop" data-t="${esc(p.id)}">Skip ${esc(p.name)}</button>`).join('')+'<button class="ghost" data-a="cancel">Cancel</button>';
+    if(hopPick)acts='<p class="note" style="width:100%;text-align:center;margin:0">Who do you want to skip?</p>'+hopTargets().map(p=>`<button data-a="hop" data-t="${esc(p.id)}">Skip ${esc(p.name)}</button>`).join('')+(hopTargets().length>1?'<button data-a="hoprand" style="background:var(--m);color:#fff">Random</button>':'')+'<button class="ghost" data-a="cancel">Cancel</button>';
     else{if(showLay)acts+=`<button data-a="lay" ${allOk?'':'disabled'}>Lay down</button>${inSlot.size?'<button class="ghost" data-a="clear">Reset boxes</button>':''}`;
       acts+=`<button data-a="disc" ${one?'':'disabled'}>Discard</button>`}}
   if(!hopPick&&hand.length>1)acts+='<button class="ghost" data-a="sort">Sort</button>';
