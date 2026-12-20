@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Scott's 10</title>
-<meta name="claude:search" content="Scott's 10 is a multiplayer rummy-style card game played in the browser, where friends join one table by code from their phones over a direct peer-to-peer connection. Each round players draw, discard and try to lay down a set goal such as two sets of three or a run of seven, climbing ten rungs of a ladder. It looks like a clean, colorful card table and bright tinted number cards in coral, amber, teal and indigo, each with its own shape, wilds and hop cards. Similar to rummy and other phase-style card games.">
+<meta name="claude:search" content="Scott's 10 is a multiplayer rummy-style card game played in the browser, where friends join one table by code from their phones over a direct peer-to-peer connection. Each round players draw, discard and try to lay down a set goal such as two sets of three or a run of seven, climbing ten rungs of a ladder. It looks like a clean, colorful card table and bright tinted number cards in coral, amber, teal and indigo, each with its own shape, wilds and skip cards. Similar to rummy and other phase-style card games.">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -260,7 +260,7 @@ function canHit(g,c){
 const pts=c=>c.k==='w'?25:c.k==='h'?15:c.n>=10?10:5;
 const handOrder=()=>{const h=G?.hands?.[myId]||[],ids=new Set(h.map(c=>c.i)),inS=new Set(slots.flat());const kept=order.filter(i=>ids.has(i)&&!inS.has(i));const rest=sortHand(h.filter(c=>!kept.includes(c.i)&&!inS.has(c.i))).map(c=>c.i);return [...kept,...rest]};
 const sortHand=h=>[...h].sort((a,b)=>(a.k==='n'?a.n:a.k==='w'?20:30)-(b.k==='n'?b.n:b.k==='w'?20:30)||COLS.indexOf(a.c)-COLS.indexOf(b.c));
-const cardHTML=(c,extra='')=>c.k==='w'?`<div class="card w ${extra}" data-i="${c.i}">★</div>`:c.k==='h'?`<div class="card h ${extra}" data-i="${c.i}">HOP</div>`:`<div class="card ${c.c} ${extra}" data-i="${c.i}">${c.n}</div>`;
+const cardHTML=(c,extra='')=>c.k==='w'?`<div class="card w ${extra}" data-i="${c.i}">★</div>`:c.k==='h'?`<div class="card h ${extra}" data-i="${c.i}">SKIP</div>`:`<div class="card ${c.c} ${extra}" data-i="${c.i}">${c.n}</div>`;
 
 /* ---------- joining ---------- */
 function myName(){const n=$('name').value.trim().slice(0,14);if(!n){err('Type your name first.');$('name').focus();return null}ls('tr-name',n);return n}
@@ -284,7 +284,7 @@ function deal(g){const d=buildDeck();g.hands={};g.table={};g.skips={};
   g.players.forEach(p=>{p.done=false;g.hands[p.id]=plays(p)?d.splice(0,10):[];g.table[p.id]=[]});
   const top=d.shift();g.discard=[top];g.deck=d;g.status='play';g.turn=g.dealer;
   g.log=sit.size?`Tiebreaker! ${g.players.filter(plays).map(p=>p.name).join(' & ')} replay rung 10. First to go out wins.`:`Round ${g.round}.`;
-  if(top.k==='h'){const f=nextSeat(g,g.dealer);g.skips[g.players[f].id]=1;g.log+=` A Hop was flipped, so ${g.players[f].name} is hopped.`}
+  if(top.k==='h'){const f=nextSeat(g,g.dealer);g.skips[g.players[f].id]=1;g.log+=` A Skip was flipped, so ${g.players[f].name} is skipped.`}
   g.turn=g.dealer;advance(g);g.log+=` ${g.players[g.turn].name} goes first.`}
 const nextSeat=(g,i)=>{const n=g.players.length;for(let k=0;k<n;k++){i=(i+1)%n;if(!(g.sit||[]).includes(g.players[i].id))return i}return i};
 function save(g){if(isHost){G=g;broadcast();return}if(busy||!conn?.open)return alertLog('Not connected to the host yet…');busy=true;setTimeout(()=>busy=false,4000);G=g;render();conn.send({type:'save',g})}
@@ -292,9 +292,9 @@ const alertLog=m=>{$('log').textContent=m};
 const me=()=>G?.players?.find(p=>p.id===myId);
 const myTurn=()=>G?.status==='play'&&G.players[G.turn]?.id===myId;
 const clone=()=>JSON.parse(JSON.stringify(G));
-const hopTargets=()=>G.players.filter(p=>p.id!==myId&&!G.skips[p.id]&&!(G.sit||[]).includes(p.id));
+const hopTargets=()=>G.players.filter(p=>p.id!==myId&&!(G.sit||[]).includes(p.id));
 function advance(g){let i=g.turn,guard=0;
-  while(guard++<50){i=nextSeat(g,i);const id=g.players[i].id;if(g.skips[id]>0){g.skips[id]=0;g.log+=` ${g.players[i].name} loses a turn.`;continue}break}
+  while(guard++<50){i=nextSeat(g,i);const id=g.players[i].id;if(g.skips[id]>0){g.skips[id]--;g.log+=` ${g.players[i].name} loses a turn.`;continue}break}
   g.turn=i;g.phase='draw'}
 function endRound(g,who){
   g.players.forEach(p=>{p.last=g.hands[p.id].reduce((s,c)=>s+pts(c),0);p.score+=p.last;if(p.done)p.stage++});
@@ -307,7 +307,7 @@ function endRound(g,who){
   else{g.tie=best.map(p=>p.id);best.forEach(p=>p.stage=9);g.status='roundEnd';g.log+=` ${best.map(p=>p.name).join(' & ')} tied at ${low}: tiebreaker next.`}}
 
 function doDraw(fromDisc){if(!myTurn()||G.phase!=='draw')return;const g=clone();
-  if(fromDisc){const top=g.discard.at(-1);if(!top||top.k==='h')return alertLog("You can't pick up a Hop card.");g.hands[myId].push(g.discard.pop());g.log=`${me().name} took the discard.`}
+  if(fromDisc){const top=g.discard.at(-1);if(!top||top.k==='h')return alertLog("You can't pick up a Skip card.");g.hands[myId].push(g.discard.pop());g.log=`${me().name} took the discard.`}
   else{if(!g.deck.length){const top=g.discard.pop();g.deck=g.discard.sort(()=>Math.random()-.5);g.discard=[top]}g.hands[myId].push(g.deck.shift());g.log=`${me().name} drew from the deck.`}
   g.phase='play';save(g)}
 function doHit(owner,gi,id){if(!myTurn()||G.phase!=='play'||!me().done)return;
@@ -320,8 +320,8 @@ function doDiscard(id,target){if(!myTurn()||G.phase!=='play')return;const c=G.ha
   if(c.k==='h'&&!target&&hopTargets().length){sel=new Set([id]);hopPick=true;return render()}
   const g=clone();g.hands[myId]=g.hands[myId].filter(x=>x.i!==id);g.discard.push(c);
   slots=slots.map(s=>s.filter(i=>i!==id));order=order.filter(i=>i!==id);
-  g.log=c.k==='h'&&!target?`${me().name} discarded a Hop, but everyone is already hopped.`:`${me().name} discarded.`;
-  if(target){if(g.skips[target])return;g.skips[target]=1;g.log=`${me().name} hopped ${g.players.find(p=>p.id===target).name}!`}
+  g.log=`${me().name} discarded.`;
+  if(target){g.skips[target]=(g.skips[target]||0)+1;g.log=`${me().name} skipped ${g.players.find(p=>p.id===target).name}!`}
   sel.clear();hopPick=false;
   if(!g.hands[myId].length)endRound(g,me().name);else advance(g);save(g)}
 function toSlot(k,ids){slots=slots.map(s=>s.filter(i=>!ids.includes(i)));slots[k].push(...ids);ids.forEach(i=>sel.delete(i));render()}
@@ -343,6 +343,8 @@ $('acts').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)retur
   if(a==='disc')doDiscard([...sel][0]);
   if(a==='hop')doDiscard([...sel][0],b.dataset.t);
   if(a==='sort'){order=[];render()}
+  if(a==='draw')doDraw(false);
+  if(a==='take')doDraw(true);
   if(a==='cancel'){hopPick=false;render()}};
 
 /* ---------- drag and drop ---------- */
@@ -367,9 +369,14 @@ function okDrop(z,d=drag){const draw=d.src==='deck'||d.src==='disc';
   if(z.classList.contains('grp'))return z.classList.contains('hit')||(myTurn()&&G.phase==='play'&&me().done&&!!canHit(G.table[z.dataset.o][+z.dataset.g],G.hands[myId].find(c=>c.i===d.id)));
   if(z.id==='disc')return myTurn()&&G.phase==='play';
   return !!z.closest('#hand')||z.id==='dock'}
+function tap(d){if(!G||G.status!=='play')return;
+  if(d.src==='deck')return doDraw(false);
+  if(d.src==='disc'){if(myTurn()&&G.phase==='play'&&sel.size===1)return doDiscard([...sel][0]);return doDraw(true)}
+  if(d.src==='hand'){sel.has(d.id)?sel.delete(d.id):sel.add(d.id);hopPick=false;return render()}
+  if(d.src==='slot'){slots=slots.map(s=>s.filter(i=>i!==d.id));render()}}
 function endDrag(e){if(!drag)return;const d=drag;drag=null;
-  if(!d.on)return;
-  dragged=true;setTimeout(()=>dragged=false,50);
+  dragged=true;setTimeout(()=>dragged=false,400);
+  if(!d.on)return tap(d);
   d.gh.remove();d.el.style.opacity='';document.body.classList.remove('dragging');d.over?.classList.remove('over');
   const z=zoneAt(e.clientX,e.clientY);if(!z||!okDrop(z,d))return render();
   if(d.src==='deck'||d.src==='disc')return doDraw(d.src==='disc');
@@ -417,7 +424,7 @@ function render(){
   $('opps').innerHTML=G.players.map((p,pi)=>{
     const groups=(G.table[p.id]||[]).map((g,gi)=>{const hit=canPlay&&m.done&&one&&canHit(g,one);
       return `<div class="grp${hit?' hit':''}" data-o="${esc(p.id)}" data-g="${gi}">${g.cards.map(c=>cardHTML(c)).join('')}</div>`}).join('');
-    const sk=(G.sit||[]).includes(p.id)?' · sitting out':G.skips[p.id]?' · <b style="color:var(--gold)">hopped</b>':'';
+    const sk=(G.sit||[]).includes(p.id)?' · sitting out':G.skips[p.id]?` · <b style="color:var(--pc)">skipped${G.skips[p.id]>1?' ×'+G.skips[p.id]:''}</b>`:'';
     return `<div style="--pc:${pcol(p.id)}" class="opp${pi===G.turn?' now':''}${online.has(p.id)?'':' off'}"><header><span class="who" style="color:var(--ink);font-size:16px;font-weight:600">${dotHTML(p.id)}${esc(p.name)}${p.id===myId?' (you)':''}${pi===G.turn?' <em class="tag">Playing</em>':''}</span><span>Rung ${Math.min(p.stage+1,10)} · ${(G.hands[p.id]||[]).length} cards${sk}</span></header>${groups?`<div class="groups">${groups}</div>`:''}</div>`}).join('');
   $('dcount').textContent=`Deck · ${G.deck.length}`;
   const top=G.discard.at(-1);$('disc').innerHTML=top?cardHTML(top):'<div class="back" style="opacity:.2"></div>';
@@ -430,8 +437,9 @@ function render(){
     const oks=reqs.map((r,k)=>!!check(r,slots[k].map(i=>hand.find(c=>c.i===i))));allOk=oks.every(Boolean);
     $('slots').innerHTML=reqs.map((r,k)=>`<div class="slot${oks[k]?' ok':''}" data-k="${k}"><p>${reqName(r)}</p><div class="groups">${sortHand(slots[k].map(i=>hand.find(c=>c.i===i))).map(c=>cardHTML(c)).join('')}</div></div>`).join('')}
   let acts='';
+  if(mine&&G.phase==='draw'){const top=G.discard.at(-1);acts+=`<button data-a="draw">Draw from deck</button><button class="ghost" data-a="take" ${top&&top.k!=='h'?'':'disabled'}>Take discard</button>`}
   if(canPlay){
-    if(hopPick)acts='<p class="note" style="width:100%;text-align:center;margin:0">Who loses their next turn?</p>'+hopTargets().map(p=>`<button data-a="hop" data-t="${esc(p.id)}">Hop ${esc(p.name)}</button>`).join('')+'<button class="ghost" data-a="cancel">Cancel</button>';
+    if(hopPick)acts='<p class="note" style="width:100%;text-align:center;margin:0">Who do you want to skip?</p>'+hopTargets().map(p=>`<button data-a="hop" data-t="${esc(p.id)}">Skip ${esc(p.name)}</button>`).join('')+'<button class="ghost" data-a="cancel">Cancel</button>';
     else{if(showLay)acts+=`<button data-a="lay" ${allOk?'':'disabled'}>Lay down</button>${inSlot.size?'<button class="ghost" data-a="clear">Reset boxes</button>':''}`;
       acts+=`<button data-a="disc" ${one?'':'disabled'}>Discard</button>`}}
   if(!hopPick&&hand.length>1)acts+='<button class="ghost" data-a="sort">Sort</button>';
@@ -448,4 +456,3 @@ show('start');
 </script>
 </body>
 </html>
-
