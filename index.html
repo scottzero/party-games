@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Scott's 10</title>
-<meta name="claude:search" content="Scott's 10 is a multiplayer rummy-style card game played in the browser, where friends join one table by code from their phones over a direct peer-to-peer connection. Each round players draw, discard and try to lay down a set goal such as two sets of three or a run of seven, climbing ten rungs of a ladder. It looks like a clean, colorful card table and bright tinted number cards in coral, amber, teal and indigo, each with its own shape, wilds and skip cards. Similar to rummy and other phase-style card games.">
+<meta name="claude:search" content="Scott's 10 is a multiplayer rummy-style card game played in the browser, where friends join one table by code from their phones over a direct peer-to-peer connection. Each round players draw, discard and try to lay down a set goal such as two sets of three or a run of seven, climbing ten rungs of a ladder. It looks like a clean, colorful card table and bright tinted number cards in coral, amber, teal and indigo, each with its own shape, wilds and skip cards. It has a built-in table chat. Similar to rummy and other phase-style card games.">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -163,6 +163,29 @@ body.dragging{cursor:grabbing;user-select:none}
   <div class="acts" id="acts"></div>
 </div></div>
 
+<style>
+#chatbtn{position:fixed;right:14px;bottom:20px;z-index:6;width:52px;height:52px;padding:0;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#chatbtn i{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--gold);color:#fff;font:700 12px/20px Inter,sans-serif;font-style:normal;padding:0 5px}
+#chat{position:fixed;left:0;right:0;bottom:0;z-index:30;height:min(70vh,560px);background:var(--bg2);border-top:1px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.2);display:flex;flex-direction:column;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
+#chat header{display:flex;justify-content:space-between;align-items:center;font-weight:700;padding-bottom:8px}
+#chat header button{min-height:36px;padding:0 12px}
+#msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:4px 0}
+.msg{max-width:82%;align-self:flex-start;background:var(--bg3);border-radius:14px 14px 14px 4px;padding:6px 10px}
+.msg.me{align-self:flex-end;background:var(--gold);color:#fff;border-radius:14px 14px 4px 14px}
+.msg b{display:block;font-size:12px;color:var(--pc)}
+.msg.me b{display:none}
+.msg span{overflow-wrap:anywhere}
+#chatform{display:flex;gap:8px;padding-top:8px}
+#chatform input{flex:1}
+#msgs:empty::before{content:'No messages yet. Say hi!';color:var(--dim);margin:auto}
+</style>
+<button id="chatbtn" class="hide" aria-label="Open chat">Chat<i id="unread" class="hide"></i></button>
+<section id="chat" class="hide" aria-label="Chat">
+  <header>Table chat<button class="ghost" id="chatclose">Close</button></header>
+  <div id="msgs"></div>
+  <form id="chatform"><input id="chatin" maxlength="200" placeholder="Message" autocomplete="off"><button>Send</button></form>
+</section>
+
 <div id="over" class="hide"><div>
   <h2 id="otitle"></h2>
   <p class="note" id="osub"></p>
@@ -197,7 +220,7 @@ let myId=ls('tr-id');if(!myId){myId=Math.random().toString(36).slice(2,10);ls('t
 $('name').value=ls('tr-name')||'';
 if(/^#[A-Z]{4}$/.test(location.hash))$('code').value=location.hash.slice(1);
 
-let order=[],online=new Set(),seen={},lastHost=0,wasMine=false,peer=null,conn=null,conns=[],isHost=false,code=null,G=null,pl=[],busy=false,sel=new Set(),slots=[],hopPick=false,wake=null,myNm='';
+let chat=[],seenT=Date.now(),chatOpen=false,order=[],online=new Set(),seen={},lastHost=0,wasMine=false,peer=null,conn=null,conns=[],isHost=false,code=null,G=null,pl=[],busy=false,sel=new Set(),slots=[],hopPick=false,wake=null,myNm='';
 const err=m=>$('err').textContent=m||'';
 const show=id=>{for(const s of['start','lobby','pick','game'])$(s).classList.toggle('hide',s!==id);$('dock').classList.toggle('hide',id!=='game')};
 const PID=c=>'tenrungs-table-'+c;
@@ -207,21 +230,42 @@ const PC=['#f25f5c','#12a19a','#5a67f2','#f4a623','#e255a1','#2f9be0','#7cb518']
 const pcol=id=>{const L=(G?.players||pl||[]),i=L.findIndex(p=>p.id===id);return PC[(i<0?0:i)%PC.length]};
 const dotHTML=id=>`<i style="--pc:${pcol(id)}" class="dot${online.has(id)?' on':''}" data-dot="${esc(id)}" aria-label="${online.has(id)?'online':'offline'}"></i>`;
 function paintDots(){document.querySelectorAll('[data-dot]').forEach(e=>{const on=online.has(e.dataset.dot);e.classList.toggle('on',on);e.ariaLabel=on?'online':'offline';e.closest('li,.opp')?.classList.toggle('off',!on)})}
-setInterval(()=>{const now=Date.now();
+setInterval(()=>{const now=Date.now();{const S=sess();if(S&&code&&S.code===code&&now-S.t>60000){S.t=now;sess(S)}}
   if(isHost&&code){const on=[myId,...Object.keys(seen).filter(id=>now-seen[id]<8000)];online=new Set(on);conns=conns.filter(c=>c.open);conns.forEach(c=>{try{c.send({type:'pres',on})}catch(e){}});paintDots()}
   else if(code&&conn?.open){try{conn.send({type:'ping',id:myId})}catch(e){}if(now-lastHost>9000&&G?.host){online.delete(G.host);paintDots()}}},2500);
-function broadcast(){online.add(myId);const msg={type:'state',G,pl,on:[...online]};conns=conns.filter(c=>c.open);conns.forEach(c=>{try{c.send(msg)}catch(e){}});render()}
+function broadcast(){online.add(myId);saveLocal();const msg={type:'state',G,pl,on:[...online],chat};conns=conns.filter(c=>c.open);conns.forEach(c=>{try{c.send(msg)}catch(e){}});render()}
 function onHostMsg(c,d){if(!d||typeof d!=='object')return;if(d.id){c.pid=String(d.id);seen[c.pid]=Date.now()}if(d.type==='ping')return;
+  if(d.type==='say'){const who=(G.players||pl).find(p=>p.id===c.pid);addChat(c.pid,who?.name||String(d.name||'?'),d.text);return}
   if(d.type==='join'){if(G.status==='lobby'&&!pl.some(p=>p.id===d.id)){if(pl.length>=7){c.send({type:'err',m:'That table is full.'});return}pl.push({id:String(d.id),name:String(d.name).slice(0,14),t:Date.now()})}broadcast()}
   if(d.type==='leave'&&G.status==='lobby'){pl=pl.filter(p=>p.id!==d.id);broadcast()}
   if(d.type==='save'&&d.g&&typeof d.g==='object'){G=d.g;broadcast()}}
+const sess=v=>{if(v===undefined){try{return JSON.parse(ls('tr-sess')||'null')}catch(e){return null}}ls('tr-sess',v?JSON.stringify(v):'')};
+function wireHost(onOpen,onTaken){
+  peer=new Peer(PID(code));
+  peer.on('open',()=>{isHost=true;online=new Set([myId]);onOpen();keepAwake();enter()});
+  peer.on('connection',c=>{conns.push(c);c.on('data',d=>onHostMsg(c,d));c.on('open',()=>c.send({type:'state',G,pl,on:[...online],chat}));c.on('close',()=>{conns=conns.filter(x=>x!==c)})});
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+  peer.on('error',e=>{if(e.type==='unavailable-id'){try{peer.destroy()}catch(_){}onTaken()}else err('Connection problem: '+e.type)})}
 function hostTable(name,tries=0){
   const L='ABCDEFGHJKLMNPQRSTUVWXYZ';code=Array.from({length:4},()=>L[Math.random()*L.length|0]).join('');
-  peer=new Peer(PID(code));
-  peer.on('open',()=>{isHost=true;online=new Set([myId]);G={status:'lobby',host:myId};pl=[{id:myId,name,t:Date.now()}];keepAwake();enter()});
-  peer.on('connection',c=>{conns.push(c);c.on('data',d=>onHostMsg(c,d));c.on('open',()=>c.send({type:'state',G,pl}));c.on('close',()=>{conns=conns.filter(x=>x!==c)})});
-  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
-  peer.on('error',e=>{if(e.type==='unavailable-id'&&tries<5){peer.destroy();hostTable(name,tries+1)}else err('Connection problem: '+e.type)})}
+  wireHost(()=>{G={status:'lobby',host:myId};pl=[{id:myId,name,t:Date.now()}];sess({code,host:1,name,t:Date.now()});saveLocal()},
+    ()=>tries<5?hostTable(name,tries+1):err('Could not open a table. Try again.'))}
+function resumeHost(st,tries=0){
+  code=st.code;G=st.G;pl=st.pl;chat=st.chat||[];isHost=true;show('start');err(tries?'Reopening your table… (the old connection takes a few seconds to clear)':'Reopening your table…');
+  wireHost(()=>{err('');G.log=(G.log||'')+' The host reconnected.';saveLocal()},
+    ()=>{if(tries<40&&code===st.code)setTimeout(()=>resumeHost(st,tries+1),3000);else{err("Couldn't reopen the table.");code=null;sess(null)}})}
+function saveLocal(){if(isHost&&code&&G)ls('tr-state',JSON.stringify({code,G,pl,chat,t:Date.now()}))}
+function addChat(id,name,text){text=String(text||'').trim().slice(0,200);if(!text)return;chat=[...chat,{id:String(id),name:String(name).slice(0,14),text,t:Date.now()}].slice(-80);
+  conns=conns.filter(c=>c.open);conns.forEach(c=>{try{c.send({type:'chat',chat})}catch(e){}});saveLocal();renderChat()}
+function renderChat(){$('chatbtn').classList.toggle('hide',!code||!G||chatOpen);
+  const n=chat.filter(m=>m.t>seenT&&m.id!==myId).length;$('unread').textContent=n;$('unread').classList.toggle('hide',!n||chatOpen);
+  if(!chatOpen)return;const box=$('msgs'),atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<60;
+  box.innerHTML=chat.map(m=>`<div class="msg${m.id===myId?' me':''}" style="--pc:${pcol(m.id)}"><b>${esc(m.name)}</b><span>${esc(m.text)}</span></div>`).join('');
+  if(atEnd)box.scrollTop=box.scrollHeight;seenT=Date.now()}
+function openChat(v){chatOpen=v;$('chat').classList.toggle('hide',!v);if(v){seenT=Date.now();renderChat();$('msgs').scrollTop=1e9;$('chatin').focus()}renderChat()}
+$('chatbtn').onclick=()=>openChat(true);$('chatclose').onclick=()=>openChat(false);
+$('chatform').onsubmit=e=>{e.preventDefault();const t=$('chatin').value.trim();if(!t)return;$('chatin').value='';
+  if(isHost)addChat(myId,me()?.name||myNm,t);else if(conn?.open)conn.send({type:'say',id:myId,name:myNm,text:t});else alertLog('Not connected yet…')};
 function connect(){
   if(!code)return;
   if(!peer||peer.destroyed){peer=new Peer();peer.on('open',connect);
@@ -229,8 +273,8 @@ function connect(){
     peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});return}
   if(!peer.open)return;
   conn=peer.connect(PID(code),{reliable:true});
-  conn.on('open',()=>{err('');conn.send({type:'join',id:myId,name:myNm})});
-  conn.on('data',d=>{lastHost=Date.now();if(d?.type==='pres'){online=new Set(d.on||[]);paintDots();return}if(d?.type==='state'){G=d.G;pl=d.pl||[];if(d.on)online=new Set(d.on);busy=false;enter(true)}if(d?.type==='err')err(d.m)});
+  conn.on('open',()=>{err('');sess({code,host:0,name:myNm,t:Date.now()});conn.send({type:'join',id:myId,name:myNm})});
+  conn.on('data',d=>{lastHost=Date.now();if(d?.type==='pres'){online=new Set(d.on||[]);paintDots();return}if(d?.type==='chat'){chat=d.chat||[];renderChat();return}if(d?.type==='state'){G=d.G;pl=d.pl||[];if(d.chat)chat=d.chat;if(d.on)online=new Set(d.on);busy=false;enter(true)}if(d?.type==='err')err(d.m)});
   conn.on('close',()=>{if(code&&G){alertLog('Connection dropped. Reconnecting…');setTimeout(connect,1500)}})}
 
 /* ---------- deck & rules ---------- */
@@ -269,7 +313,7 @@ $('join').onclick=()=>{const n=myName();if(!n)return;const c=$('code').value.tri
   if(!/^[A-Z]{4}$/.test(c))return err('Codes are 4 letters.');if(!window.Peer)return err('Still loading, try again in a second.');
   myNm=n;code=c;G=null;err('Connecting…');connect()};
 function enter(quiet){if(!quiet)err('');try{history.replaceState(null,'','#'+code)}catch(e){}render()}
-function leave(){try{if(!isHost&&conn?.open&&G?.status==='lobby')conn.send({type:'leave',id:myId})}catch(e){}code=null;
+function leave(){chat=[];openChat(false);sess(null);ls('tr-state','');try{if(!isHost&&conn?.open&&G?.status==='lobby')conn.send({type:'leave',id:myId})}catch(e){}code=null;
   const p=peer;setTimeout(()=>{try{p?.destroy()}catch(e){}},300);peer=null;conn=null;conns=[];isHost=false;G=null;$('over').classList.add('hide');try{history.replaceState(null,'',' ')}catch(e){}show('start')}
 $('leave').onclick=leave;
 $('home').onclick=leave;
@@ -278,7 +322,7 @@ $('startgame').onclick=()=>{if(pl.length<2||pl.length>7)return;
   deal(g);save(g)};
 
 /* ---------- game flow ---------- */
-function deal(g){const d=buildDeck();g.hands={};g.table={};g.skips={};
+function deal(g){const d=buildDeck();g.hands={};g.table={};g.skips={};g.rest={};
   const sit=new Set(g.tie||[]),plays=p=>!sit.size||sit.has(p.id);g.sit=g.players.filter(p=>!plays(p)).map(p=>p.id);
   g.dealer=(g.dealer+1)%g.players.length;g.round=(g.round||0)+1;
   g.players.forEach(p=>{p.done=false;g.hands[p.id]=plays(p)?d.splice(0,10):[];g.table[p.id]=[]});
@@ -292,10 +336,10 @@ const alertLog=m=>{$('log').textContent=m};
 const me=()=>G?.players?.find(p=>p.id===myId);
 const myTurn=()=>G?.status==='play'&&G.players[G.turn]?.id===myId;
 const clone=()=>JSON.parse(JSON.stringify(G));
-const hopTargets=()=>G.players.filter(p=>p.id!==myId&&!(G.sit||[]).includes(p.id));
+const hopTargets=()=>G.players.filter(p=>p.id!==myId&&!G.skips[p.id]&&!(G.rest||{})[p.id]&&!(G.sit||[]).includes(p.id));
 function advance(g){let i=g.turn,guard=0;
-  while(guard++<50){i=nextSeat(g,i);const id=g.players[i].id;if(g.skips[id]>0){g.skips[id]--;g.log+=` ${g.players[i].name} loses a turn.`;continue}break}
-  g.turn=i;g.phase='draw'}
+  while(guard++<50){i=nextSeat(g,i);const id=g.players[i].id;g.rest=g.rest||{};if(g.skips[id]>0){g.skips[id]=0;g.rest[id]=1;g.log+=` ${g.players[i].name} loses a turn.`;continue}break}
+  if(g.rest)delete g.rest[g.players[i].id];g.turn=i;g.phase='draw'}
 function endRound(g,who){
   g.players.forEach(p=>{p.last=g.hands[p.id].reduce((s,c)=>s+pts(c),0);p.score+=p.last;if(p.done)p.stage++});
   g.log=`${who} went out!`;
@@ -320,8 +364,8 @@ function doDiscard(id,target){if(!myTurn()||G.phase!=='play')return;const c=G.ha
   if(c.k==='h'&&!target&&hopTargets().length){sel=new Set([id]);hopPick=true;return render()}
   const g=clone();g.hands[myId]=g.hands[myId].filter(x=>x.i!==id);g.discard.push(c);
   slots=slots.map(s=>s.filter(i=>i!==id));order=order.filter(i=>i!==id);
-  g.log=`${me().name} discarded.`;
-  if(target){g.skips[target]=(g.skips[target]||0)+1;g.log=`${me().name} skipped ${g.players.find(p=>p.id===target).name}!`}
+  g.log=c.k==='h'&&!target?`${me().name} discarded a Skip, but no one can be skipped right now.`:`${me().name} discarded.`;
+  if(target){if(g.skips[target]||(g.rest||{})[target])return alertLog("They can't be skipped again yet.");g.skips[target]=1;g.log=`${me().name} skipped ${g.players.find(p=>p.id===target).name}!`}
   sel.clear();hopPick=false;
   if(!g.hands[myId].length)endRound(g,me().name);else advance(g);save(g)}
 function toSlot(k,ids){slots=slots.map(s=>s.filter(i=>!ids.includes(i)));slots[k].push(...ids);ids.forEach(i=>sel.delete(i));render()}
@@ -396,7 +440,7 @@ document.addEventListener('pointercancel',e=>{if(drag?.on){drag.gh.remove();drag
 $('next').onclick=()=>{if(G?.status!=='roundEnd')return;const g=clone();deal(g);save(g)};
 
 /* ---------- render ---------- */
-function render(){
+function render(){renderChat();$('chatbtn').style.bottom=(!$('dock').classList.contains('hide')?$('dock').offsetHeight+12:20)+'px';
   if(!code)return show('start');
   if(!G){return}
   if(G.status==='lobby'){show('lobby');$('lcode').textContent=code;
@@ -424,7 +468,7 @@ function render(){
   $('opps').innerHTML=G.players.map((p,pi)=>{
     const groups=(G.table[p.id]||[]).map((g,gi)=>{const hit=canPlay&&m.done&&one&&canHit(g,one);
       return `<div class="grp${hit?' hit':''}" data-o="${esc(p.id)}" data-g="${gi}">${g.cards.map(c=>cardHTML(c)).join('')}</div>`}).join('');
-    const sk=(G.sit||[]).includes(p.id)?' · sitting out':G.skips[p.id]?` · <b style="color:var(--pc)">skipped${G.skips[p.id]>1?' ×'+G.skips[p.id]:''}</b>`:'';
+    const sk=(G.sit||[]).includes(p.id)?' · sitting out':G.skips[p.id]?` · <b style="color:var(--pc)">skipped</b>`:'';
     return `<div style="--pc:${pcol(p.id)}" class="opp${pi===G.turn?' now':''}${online.has(p.id)?'':' off'}"><header><span class="who" style="color:var(--ink);font-size:16px;font-weight:600">${dotHTML(p.id)}${esc(p.name)}${p.id===myId?' (you)':''}${pi===G.turn?' <em class="tag">Playing</em>':''}</span><span>Rung ${Math.min(p.stage+1,10)} · ${(G.hands[p.id]||[]).length} cards${sk}</span></header>${groups?`<div class="groups">${groups}</div>`:''}</div>`}).join('');
   $('dcount').textContent=`Deck · ${G.deck.length}`;
   const top=G.discard.at(-1);$('disc').innerHTML=top?cardHTML(top):'<div class="back" style="opacity:.2"></div>';
@@ -451,6 +495,10 @@ function render(){
     $('next').classList.toggle('hide',G.status==='over')}
 }
 show('start');
+{const S=sess();if(S&&Date.now()-S.t<12*3600e3&&S.code){
+  const go=()=>{if(!window.Peer)return setTimeout(go,200);myNm=S.name||'';$('name').value=myNm;
+    if(S.host){let st=null;try{st=JSON.parse(ls('tr-state')||'null')}catch(e){}if(st&&st.code===S.code&&st.G)return resumeHost(st)}
+    else{code=S.code;err('Rejoining table '+code+'…');connect()}};go()}}
 
 }
 </script>
