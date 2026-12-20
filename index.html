@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Scotty's Game Table</title>
-<meta name="claude:search" content="Scotty's Game Table is a party game site with Scott's 10, a multiplayer rummy-style card game played in the browser, where friends join one table by code from their phones over a direct peer-to-peer connection. Each round players draw, discard and try to lay down a set goal such as two sets of three or a run of seven, climbing ten rungs of a ladder. It looks like a clean, colorful card table and bright tinted number cards in coral, amber, teal and indigo, each with its own shape, wilds and skip cards. It also has a blackjack table for up to ten players against a bouncy rubber-hose-style cartoon dealer face that cycles through expressions, using play-money chips with little faces, party games like Bluff Answers, Most Likely To, Quick Draw, Liar's Dice, Hold'em poker and Hidden Roles, a Word Rush mode where everyone swipes words on the same letter grid against a timer, and a built-in table chat. Similar to rummy and other phase-style card games.">
+<title>scotts games</title>
+<meta name="claude:search" content="scotts games is a party game site with Scott's 10, a multiplayer rummy-style card game played in the browser, where friends join one table by code from their phones over a direct peer-to-peer connection. Each round players draw, discard and try to lay down a set goal such as two sets of three or a run of seven, climbing ten rungs of a ladder. It looks like a clean, colorful card table and bright tinted number cards in coral, amber, teal and indigo, each with its own shape, wilds and skip cards. It also has a blackjack table for up to ten players against a bouncy rubber-hose-style cartoon dealer face that cycles through expressions, using play-money chips with little faces, party games like Bluff Answers, Most Likely To, Quick Draw, Liar's Dice, Hold'em poker and Hidden Roles, a Word Rush mode where everyone swipes words on the same letter grid against a timer, and a built-in table chat. Similar to rummy and other phase-style card games.">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lilita+One&family=Bungee&display=swap" rel="stylesheet">
@@ -28,7 +28,9 @@ input{font:700 16px Inter,system-ui,sans-serif;min-height:48px;padding:0 14px;bo
 <style>
 #start{max-width:420px;margin:0 auto;padding:12vh 20px 40px;display:grid;gap:28px}
 #start h1{font-size:clamp(38px,8.5vw,58px);line-height:1;color:var(--ink);letter-spacing:-.03em;font-weight:700}#start h1::after{content:''}
-.logo{font-family:Bungee,Inter,sans-serif!important;font-weight:400!important;letter-spacing:0!important;line-height:1.02!important}.logo span{display:inline-block}.logo span:nth-child(1){color:var(--e);transform:rotate(-3deg)}.logo span:nth-child(2){color:var(--t);transform:rotate(2deg)}.logo span:nth-child(3){color:var(--m);transform:rotate(-1deg)}
+.logo{font-family:Inter,system-ui,sans-serif!important;font-weight:700!important;letter-spacing:-.05em!important;line-height:1!important;color:#111!important;text-transform:lowercase;font-size:clamp(56px,16vw,88px)!important}
+#start p{text-transform:lowercase;color:#111!important;font-size:17px}
+#start button,#start input,#start input::placeholder{text-transform:lowercase}#start #create{background:#111;color:#fff}#start #join{color:#111;border-color:#111}#start input{border-color:#111}.logo span{display:inline-block}.logo span:nth-child(1){color:var(--e);transform:rotate(-3deg)}.logo span:nth-child(2){color:var(--t);transform:rotate(2deg)}.logo span:nth-child(3){color:var(--m);transform:rotate(-1deg)}
 #start p{color:var(--dim);margin:8px 0 20px}
 .form{display:grid;gap:12px}
 .row{display:flex;gap:10px;flex-wrap:wrap}
@@ -41,12 +43,12 @@ input{font:700 16px Inter,system-ui,sans-serif;min-height:48px;padding:0 14px;bo
 </style>
 <section id="start">
   <div>
-    <h1 class="logo"><span>Scotty's</span> <span>Game</span> <span>Table</span></h1>
-    <p>14 party games for up to 10 friends on their phones. Start a table, or join one with a code.</p>
+    <h1 class="logo">scotts games</h1>
+    <p>start a lobby, or join one with a code.</p>
     <div class="form">
       <input id="name" placeholder="Your name" maxlength="14" autocomplete="nickname">
-      <button id="create">Start a new table</button>
-      <div class="row"><input id="code" placeholder="Table code" maxlength="4" autocapitalize="characters" style="text-transform:uppercase"><button id="join" class="ghost">Join</button></div>
+      <button id="create">Start a new lobby</button>
+      <div class="row"><input id="code" placeholder="Lobby code" maxlength="4" autocapitalize="characters" style="text-transform:uppercase"><button id="join" class="ghost">Join</button></div>
       <div class="err" id="err"></div>
     </div>
   </div>
@@ -328,6 +330,7 @@ body.dragging{cursor:grabbing;user-select:none}
 .pxtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .pxtop h3{font:400 24px "Lilita One",Inter,sans-serif;color:var(--gold)}.pxtop span{font-weight:600;color:var(--dim);letter-spacing:.1em;font-size:13px}
 #pxscores{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 14px}
+#pxscores{max-height:132px;overflow:auto}
 #pxscores span{display:inline-flex;align-items:center;gap:6px;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600}
 #pxscores b{color:var(--pc)}#pxscores .dead{opacity:.4;text-decoration:line-through}
 #pxmain.in{animation:pxin .35s ease both}@keyframes pxin{from{opacity:0;transform:translateY(10px)}}
@@ -358,7 +361,7 @@ button.wide{width:100%;margin-top:8px}
 .mbar .pin{position:absolute;top:-10px;width:18px;height:46px;transform:translateX(-50%);background:var(--pc);border:2px solid var(--ink);border-radius:9px;animation:pop .4s ease both}
 .mends{display:flex;justify-content:space-between;font-weight:700;margin-top:6px;gap:8px}.mends span:last-child{text-align:right}
 .mslide{width:100%;accent-color:var(--gold);height:44px}
-.dtop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:18px;margin-bottom:8px}.blanks{letter-spacing:.15em}
+.dtop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:18px;margin-bottom:8px}.blanks{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 16px}.blanks .bw{display:flex;gap:5px}.blanks i{display:block;width:16px;height:22px;border-bottom:3px solid var(--ink)}.blanks em{font-style:normal;font-weight:700;line-height:22px}.blanks small{width:100%;color:var(--dim);font-size:12px;font-weight:600}
 #pxtime{font-variant-numeric:tabular-nums}#pxtime.low{color:var(--gold)}
 .dtools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.dtools .sw{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;border:2px solid var(--line)}.dtools .sw.on{outline:3px solid var(--gold);outline-offset:2px}.dtools .ghost{min-height:36px}
 #pxcanvas{width:100%;display:block;border-radius:16px;border:2.5px solid var(--ink);background:#fff;touch-action:none;margin-bottom:10px}#pxcanvas.mine{cursor:crosshair}
@@ -594,7 +597,7 @@ let lobbyArm=0;
 function toLobby(){if(!isHost||!G)return;G={status:'lobby',host:G.host,mode:'p10',opts:G.opts};broadcast()}
 $('overlobby').onclick=toLobby;
 $('p10lobby').onclick=()=>{if(Date.now()-lobbyArm<3000)return toLobby();lobbyArm=Date.now();$('p10lobby').textContent='Tap again';setTimeout(()=>$('p10lobby').textContent='Lobby',3000)};
-$('startgame').onclick=()=>{if(PX[G.mode]){if(pl.length>10||pl.length<minOf(G.mode))return;return pxStart(G.mode)}if(G.mode==='wg'){if(pl.length>10)return;return wgStart()}if(G.mode==='bj'){if(pl.length>10)return;return bjStart()}if(pl.length<2||pl.length>10)return;
+$('startgame').onclick=()=>{if(PX[G.mode]){if(pl.length>maxOf(G.mode)||pl.length<minOf(G.mode))return;return pxStart(G.mode)}if(G.mode==='wg'){if(pl.length>10)return;return wgStart()}if(G.mode==='bj'){if(pl.length>10)return;return bjStart()}if(pl.length<2||pl.length>10)return;
   const g={...G,status:'play',round:0,dealer:pl.length-1,players:pl.map(p=>({id:p.id,name:p.name,stage:0,score:0,done:false}))};
   deal(g);save(g)};
 
@@ -719,7 +722,7 @@ $('next').onclick=()=>{if(G?.status!=='roundEnd')return;const g=clone();deal(g);
 
 /* ---------- blackjack ---------- */
 const SUITS=['♠','♥','♦','♣'],RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
-const maxP=()=>10;
+const maxP=()=>30;
 const pname=id=>(G.players||pl).find(p=>p.id===id)?.name||'?';
 function mkShoe(){const d=[];for(let k=0;k<6;k++)for(const s of SUITS)for(const r of RANKS)d.push({r,s});for(let j=d.length-1;j>0;j--){const x=Math.random()*(j+1)|0;[d[j],d[x]]=[d[x],d[j]]}return d}
 function hv(h){let t=0,a=0;for(const c of h||[]){if(c.r==='A'){a++;t+=11}else t+='JQK'.includes(c.r)?10:+c.r}while(t>21&&a){t-=10;a--}return{t,soft:a>0}}
@@ -949,7 +952,7 @@ function pxStart(mode){G={status:mode,mode,host:myId,opts:G.opts,players:pl.map(
 function pxAct(id,act,v){if(!G||!PX[G.mode]||G.status!==G.mode)return;
   if(act==='lobby'){if(id!==G.host)return;clearTimeout(pxTimer);G={status:'lobby',host:G.host,mode:G.mode,opts:G.opts};return broadcast()}
   if(!ids().includes(id))return;if(PX[G.mode].act(id,act,v)!==false)broadcast()}
-function pxJoin(id,name){if(G.players.some(p=>p.id===id)||G.players.length>=10)return;const p={id,name,t:Date.now()};pl.push(p);G.players.push({id,name});G.score[id]=0;PX[G.mode].join?.(id);broadcast()}
+function pxJoin(id,name){if(G.players.some(p=>p.id===id)||G.players.length>=maxOf(G.mode))return;const p={id,name,t:Date.now()};pl.push(p);G.players.push({id,name});G.score[id]=0;PX[G.mode].join?.(id);broadcast()}
 const pxSend=(act,v)=>{if(isHost)pxAct(myId,act,v);else if(conn?.open)conn.send({type:'px',id:myId,act,v});else alertLog('Not connected yet…')};
 const btnP=(act,list,dis=()=>false,lab=id=>nm(id))=>`<div class="pxgrid">${list.map(id=>`<button class="pxp" style="--pc:${pcol(id)}" data-x="${act}" data-v="${esc(id)}" ${dis(id)?'disabled':''}>${dotHTML(id)}<span>${lab(id)}</span></button>`).join('')}</div>`;
 const waitOn=(obj,who)=>{const left=who.filter(id=>obj[id]==null);return left.length?`<p class="pxwait">Waiting on ${left.map(nm).join(', ')}…</p>`:''};
@@ -1052,9 +1055,10 @@ PX.never={name:'Never Have I Ever',start(){const x=G.x;x.rd=(x.rd||0)+1;x.ph='an
   const yes=Object.keys(x.a).filter(i=>x.a[i]),no=Object.keys(x.a).filter(i=>!x.a[i]);
   return{key:`n${x.rd}r`,html:`<p class="pxhint">Never have I ever ${esc(x.p)}</p><h2 class="pxq">${yes.length?`${yes.length} of you have!`:'Nobody has!'}</h2><div class="pxsplit"><div><h4>I have</h4>${yes.map(i=>`<span style="--pc:${pcol(i)}">${dotHTML(i)}${nm(i)}</span>`).join('')||'<em>nobody</em>'}</div><div><h4>I haven\u2019t</h4>${no.map(i=>`<span style="--pc:${pcol(i)}">${dotHTML(i)}${nm(i)}</span>`).join('')||'<em>nobody</em>'}</div></div><p class="pxhint">Scores count how many you\u2019ve done. Highest score has lived the wildest life.</p>${hostRow(HB('next','Next prompt'))}`}}};
 /* Quick Draw */
-PX.draw={name:'Quick Draw',start(){const x=G.x;x.rd=(x.rd||0)+1;const L=ids();x.drawer=L[(x.rd-1)%L.length];x.choices=shuf(DRAWW).slice(0,3);x.word='';x.strokes=[];x.got=[];x.feed=[];x.ph='choose';clearTimeout(pxTimer)},
+PX.draw={name:'Quick Draw',start(){const x=G.x;x.rd=(x.rd||0)+1;const L=ids();x.drawer=L[(x.rd-1)%L.length];x.choices=shuf(DRAWW).slice(0,3);x.word='';x.strokes=[];x.got=[];x.pts={};x.feed=[];x.ph='choose';x.tt=Date.now();clearTimeout(pxTimer)},
  act(id,a,v){const x=G.x;
-  if(a==='pick'&&x.ph==='choose'&&id===x.drawer&&x.choices.includes(v)){x.word=v;x.ph='draw';x.ends=Date.now()+80000;clearTimeout(pxTimer);pxTimer=setTimeout(()=>{if(G?.mode==='draw'&&G.x.ph==='draw'){this.end();broadcast()}},80500);return}
+  if(a==='custom'&&x.ph==='choose'&&id===x.drawer){const w=String(v||'').trim().replace(/\s+/g,' ');if(!/^[a-z][a-z' -]{0,22}[a-z]$/i.test(w))return false;x.choices=[w];a='pick';v=w}
+  if(a==='pick'&&x.ph==='choose'&&id===x.drawer&&x.choices.includes(v)){x.word=v;x.ph='draw';x.start=Date.now();x.ends=x.start+60000;clearTimeout(pxTimer);pxTimer=setTimeout(()=>{if(G?.mode==='draw'&&G.x.ph==='draw'){this.end();broadcast()}},60400);return}
   if(a==='seg'&&x.ph==='draw'&&id===x.drawer&&v&&Array.isArray(v.p)){let s=x.strokes.find(s=>s.id===v.id);if(!s){if(x.strokes.length>400)return false;s={id:String(v.id),c:String(v.c).slice(0,9),w:+v.w||4,p:[]};x.strokes.push(s)}
     if(s.p.length<4000)s.p.push(...v.p.slice(0,200).map(n=>Math.round(Math.max(0,Math.min(1,+n||0))*1000)/1000));
     conns.forEach(c=>{try{c.open&&c.send({type:'pxseg',v})}catch(e){}});pxDrawAll();return false}
@@ -1062,18 +1066,18 @@ PX.draw={name:'Quick Draw',start(){const x=G.x;x.rd=(x.rd||0)+1;const L=ids();x.
   if(a==='undo'&&x.ph==='draw'&&id===x.drawer){x.strokes.pop();return}
   if(a==='clear'&&x.ph==='draw'&&id===x.drawer){x.strokes=[];return}
   if(a==='guess'&&x.ph==='draw'&&id!==x.drawer&&!x.got.includes(id)){const t=clip(v,30);if(!t)return false;
-    if(norm(t)===norm(x.word)){x.got.push(id);G.score[id]+=Math.max(1,4-x.got.length);G.score[x.drawer]++;x.feed.push({id,ok:1});if(allIn(Object.fromEntries(x.got.map(i=>[i,1])),onl().filter(i=>i!==x.drawer)))this.end()}
-    else x.feed.push({id,t});x.feed=x.feed.slice(-14);return}
+    if(norm(t)===norm(x.word)){const left=Math.max(0,x.ends-Date.now())/60000,pts=Math.max(10,Math.round(left*100/5)*5+10);x.got.push(id);x.pts=x.pts||{};x.pts[id]=pts;G.score[id]+=pts;G.score[x.drawer]+=20;x.feed.push({id,ok:1,p:pts});if(allIn(Object.fromEntries(x.got.map(i=>[i,1])),onl().filter(i=>i!==x.drawer)))this.end()}
+    else x.feed.push({id,t});x.feed=x.feed.slice(-20);return}
   if(id!==G.host)return false;if(a==='force'&&x.ph==='draw')return this.end();if(a==='skip'&&x.ph==='choose')return this.start();if(a==='next'&&x.ph==='rev')return this.start();return false},
- end(){G.x.ph='rev';clearTimeout(pxTimer)},
+ end(){const x=G.x;x.ph='rev';clearTimeout(pxTimer);const r=x.rd;pxTimer=setTimeout(()=>{if(G?.mode==='draw'&&G.x.ph==='rev'&&G.x.rd===r){this.start();broadcast()}},7000)},
  view(){const x=G.x,me=myId,dr=me===x.drawer;
-  if(x.ph==='choose')return{key:`d${x.rd}c`,html:dr?`<p class="pxhint">You\u2019re drawing! Pick a word:</p><div class="pxyn">${x.choices.map(w=>`<button data-x="pick" data-v="${esc(w)}">${esc(w)}</button>`).join('')}</div>`:`<p class="pxhint"><b>${nm(x.drawer)}</b> is picking a word…</p>${hostRow(HB('skip','Skip drawer',1))}`};
+  if(x.ph==='choose')return{key:`d${x.rd}c`,html:dr?`<p class="pxhint">You\u2019re drawing! Pick a word:</p><div class="pxyn">${x.choices.map(w=>`<button data-x="pick" data-v="${esc(w)}">${esc(w)}</button>`).join('')}</div><p class="pxhint">…or type your own word or phrase (letters only):</p><form class="pxform" data-f="custom"><input name="t" maxlength="24" placeholder="Your word" autocomplete="off" autocapitalize="none" required><button>Draw this</button></form>`:`<p class="pxhint"><b>${nm(x.drawer)}</b> is picking a word…</p>${hostRow(HB('skip','Skip drawer',1))}`};
   const rv=x.ph==='rev',got=x.got.includes(me);
-  return{key:`d${x.rd}${x.ph}${got}`,canvas:true,html:`<div class="dtop"><span>${rv?`The word was <b>${esc(x.word)}</b>`:dr?`Draw: <b>${esc(x.word)}</b>`:got?`You got it: <b>${esc(x.word)}</b>`:`<b class="blanks">${esc(x.word.replace(/[a-z]/gi,'_ '))}</b>`}</span><b id="pxtime"></b></div>`
+  return{key:`d${x.rd}${x.ph}${got}`,canvas:true,html:`<div class="dtop"><span>${rv?`The word was <b>${esc(x.word)}</b>`:dr?`Draw: <b>${esc(x.word)}</b>`:got?`You got it: <b>${esc(x.word)}</b>`:`<span class="blanks">${x.word.split(' ').map(w=>`<span class="bw">${[...w].map(ch=>/[a-z]/i.test(ch)?'<i></i>':`<em>${esc(ch)}</em>`).join('')}</span>`).join('')}<small>${x.word.split(' ').map(w=>w.replace(/[^a-z]/gi,'').length).join(' + ')} letters</small></span>`}</span><b id="pxtime"></b></div>`
     +(dr&&!rv?`<div class="dtools">${['#111','#f25f5c','#12a19a','#5a67f2','#f4a623','#fff'].map((c,i)=>`<button class="sw${i===0?' on':''}" data-c="${c}" style="background:${c}" aria-label="Color"></button>`).join('')}<button class="ghost" data-x="undo">Undo</button><button class="ghost" data-x="clear">Clear</button></div>`:'')
     +`<div id="pxcanvasslot"></div>`+(!dr&&!rv&&!got?textForm('guess','Type your guess',30,'Guess'):'')
-    +`<div id="pxst"></div>${rv?hostRow(HB('next','Next drawer')):hostRow(HB('force','End round',1))}`,
-   st:()=>`<div class="feed">${x.feed.slice().reverse().map(f=>f.ok?`<p class="ok">${nm(f.id)} guessed it!</p>`:`<p>${nm(f.id)}: ${esc(f.t)}</p>`).join('')}</div>`}}};
+    +`<div id="pxst"></div>${rv?`<p class="pxhint">${x.got.length?`${x.got.length} of ${ids().length-1} got it.`:'Nobody got it this time.'} Next drawer in a few seconds…</p>`+hostRow(HB('next','Next drawer now')):`<p class="pxhint">${dr?'Draw it! No letters or numbers.':'Type guesses below. Faster = more points.'} ${x.got.length}/${ids().length-1} guessed.</p>`+hostRow(HB('force','End round',1))}`,
+   st:()=>`<div class="feed">${x.feed.slice().reverse().map(f=>f.ok?`<p class="ok">${nm(f.id)} guessed it! +${f.p||''}</p>`:`<p>${nm(f.id)}: ${esc(f.t)}</p>`).join('')}</div>`}}};
 
 /* Liar's Dice */
 PX.dice={name:'Liar\u2019s Dice',start(){const x=G.x;x.cnt=x.cnt&&x.ph!=='end'?x.cnt:Object.fromEntries(ids().map(i=>[i,5]));x.rd=(x.rd||0)+1;this.roll()},
@@ -1288,7 +1292,7 @@ const PXINFO={
  odd:['The Odd One Out','Everyone gets the same secret word except one hidden player. Each person gives a one-word clue, then the group votes on who\u2019s faking.','4–10'],
  meter:['Hot Take Meter','One player secretly gets a spot on a scale and gives a clue. Everyone else guesses the spot. The closer you are, the more points.','3–10'],
  ttl:['Two Truths and a Lie','Each player types three statements about themselves, and everyone votes on the lie.','3–10'],
- draw:['Quick Draw','One person sketches a secret word on their phone while it shows live on everyone else\u2019s screen. People race to type the answer.','3–10'],
+ draw:['Quick Draw','The drawer picks 1 of 3 words and has 60 seconds to sketch it live for everyone. Type your guesses: the faster you get it, the more points. Then the next person draws. Up to 30 players.','3–30'],
  dice:['Liar\u2019s Dice','Everyone rolls hidden dice and makes bids about all the dice on the table, or calls someone a liar.','2–10'],
  poker:['Hold\u2019em Night','Texas Hold\u2019em against your friends, with Scott Bucks and chips.','2–10'],
  never:['Never Have I Ever','A prompt appears, everyone taps \u201cI have\u201d or \u201cI haven\u2019t,\u201d and the answers reveal together.','2–10'],
@@ -1309,6 +1313,7 @@ function renderPX(){const gm=PX[G.mode],x=G.x;$('pxtitle').textContent=PXINFO[G.
   if(G.mode==='draw')pxDrawAll()}
 function pxTick(){if(!G||!PX[G.status]||G.mode!==G.status)return;const x=G.x;
   if(G.mode==='draw'&&x.ph==='draw'&&$('pxtime')){const left=Math.max(0,(x.ends-hostNow())/1000|0);$('pxtime').textContent=left+'s';$('pxtime').classList.toggle('low',left<=10)}
+  if(isHost&&G.mode==='draw'&&x.ph==='choose'&&Date.now()-x.tt>(online.has(x.drawer)||x.drawer===myId?20000:6000)){PX.draw.act(x.drawer,'pick',x.choices[0]);broadcast()}
   if(isHost&&G.mode==='tower'&&(x.ph==='pick'||x.ph==='place')){const t=x.turn;if(t&&!online.has(t)&&t!==myId&&Date.now()-x.tt>10000){PX.tower.auto();broadcast()}}
   if(isHost&&(G.mode==='dice'||G.mode==='poker')&&x.ph==='bid'||isHost&&G.mode==='poker'&&x.ph==='play'){const t=x.turn;if(t&&((!online.has(t)&&t!==myId&&Date.now()-x.tt>8000)||Date.now()-x.tt>60000)){PX[G.mode].auto();broadcast()}}}
 setInterval(pxTick,500);
@@ -1347,6 +1352,7 @@ function pxResume(){const x=G.x;if(G.mode==='draw'&&x.ph==='draw'){const left=x.
 /* ---------- game list, menu and confirm ---------- */
 const GAMES=[['p10',"Scott's 10",'2–10','A rummy-style climbing game. Complete all 10 goals in order before anyone else.'],['bj','Blackjack','1–10','Beat the cartoon dealer with Scott Bucks and chips.'],['wg','Word Rush','1–10','Swipe across letters to spell words before time runs out. Most words wins.'],...Object.entries(PXINFO).map(([k,v])=>[k,v[0],v[2],v[1]])];
 const minOf=m=>+(GAMES.find(g=>g[0]===m)?.[2]||'2').split('–')[0];
+const maxOf=m=>+(GAMES.find(g=>g[0]===m)?.[2]||'2–10').split('–')[1];
 $('modes').innerHTML=GAMES.map(g=>`<button data-m="${g[0]}"><b>${esc(g[1])}</b><small class="pl">${g[2]} players</small><small>${esc(g[3])}</small></button>`).join('');
 function restartGame(){if(!isHost||!G)return;const m=G.mode||'p10';clearInterval(bjTimer);clearTimeout(wgTimer);clearTimeout(pxTimer);G={status:'lobby',host:G.host,mode:m,opts:G.opts};
   if(m==='bj')return bjStart();if(m==='wg')return wgStart();if(PX[m])return pxStart(m);if(pl.length>=2)return $('startgame').onclick();broadcast()}
@@ -1365,8 +1371,8 @@ function render(){renderChat();{const dk=!$('bjdock').classList.contains('hide')
   if(!G){return}
   if(G.status==='lobby'){show('lobby');$('lcode').textContent=code;
     $('plist').innerHTML=pl.map(p=>`<li class="${online.has(p.id)?'':'off'}">${dotHTML(p.id)}<span>${esc(p.name)}${p.id===G.host?' · host':''}${p.id===myId?' (you)':''}</span></li>`).join('');
-    const host=G.host===myId;$('hostnote').classList.toggle('hide',!host);$('startgame').classList.toggle('hide',!host);const bjm=G.mode==='bj'||G.mode==='wg',wgm=G.mode==='wg';$('wgopts').classList.toggle('hide',!wgm);if(wgm){loadDict();$('wsize').value=G.opts?.size||4;$('wtimeo').value=G.opts?.time||120;$('wsize').disabled=$('wtimeo').disabled=!host}document.querySelectorAll('#modes button').forEach(b=>{b.classList.toggle('on',b.dataset.m===(G.mode||'p10'));b.disabled=!host});const gi=GAMES.find(g=>g[0]===(G.mode||'p10')),mn=minOf(G.mode||'p10');$('startgame').textContent=`Start ${gi[1]}`;$('startgame').disabled=pl.length<mn||pl.length>10;
-    $('lwait').textContent=host?(pl.length<mn?`${gi[1]} needs at least ${mn} players.`:`${pl.length} players ready.`):'Waiting for the host to start…';return}
+    const host=G.host===myId;$('hostnote').classList.toggle('hide',!host);$('startgame').classList.toggle('hide',!host);const bjm=G.mode==='bj'||G.mode==='wg',wgm=G.mode==='wg';$('wgopts').classList.toggle('hide',!wgm);if(wgm){loadDict();$('wsize').value=G.opts?.size||4;$('wtimeo').value=G.opts?.time||120;$('wsize').disabled=$('wtimeo').disabled=!host}document.querySelectorAll('#modes button').forEach(b=>{b.classList.toggle('on',b.dataset.m===(G.mode||'p10'));b.disabled=!host});const gi=GAMES.find(g=>g[0]===(G.mode||'p10')),mn=minOf(G.mode||'p10');$('startgame').textContent=`Start ${gi[1]}`;const mx=maxOf(G.mode||'p10');$('startgame').disabled=pl.length<mn||pl.length>mx;
+    $('lwait').textContent=host?(pl.length<mn?`${gi[1]} needs at least ${mn} players.`:pl.length>mx?`${gi[1]} allows up to ${mx} players (${pl.length} here). Pick Quick Draw for big groups.`:`${pl.length} players ready.`):'Waiting for the host to start…';return}
   if(!me()){show('pick');$('picks').innerHTML='';G.players.forEach(p=>{const b=document.createElement('button');b.className='ghost';b.textContent=p.name;
       b.onclick=()=>{const old=p.id;myId=old;ls('tr-id',old);render()};$('picks').append(b)});return}
   if(PX[G.mode]&&G.status===G.mode){$('over').classList.add('hide');show('px');return renderPX()}
