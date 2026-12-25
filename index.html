@@ -62,6 +62,10 @@ input{font:700 16px Inter,system-ui,sans-serif;min-height:48px;padding:0 14px;bo
 <style>
 #lobby{max-width:560px;margin:0 auto;padding:28px 16px}
 
+.gwait{display:none;text-align:center;padding:28px 8px 8px}#lobby .gwait h2{font-size:clamp(24px,6vw,32px);font-weight:700;color:#111;line-height:1.15;letter-spacing:-.02em;margin:14px 0 6px}.gw2{color:var(--dim);margin:0}.gw2 b{color:#111;letter-spacing:.1em}
+.spin{width:44px;height:44px;margin:0 auto;border-radius:50%;border:4px solid var(--line);border-top-color:#111;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+#lobby.guest .gwait{display:block}#lobby.guest .qrcard,#lobby.guest .modes,#lobby.guest .wgopts,#lobby.guest #startgame,#lobby.guest .note,#lobby.guest #lwait{display:none!important}
+#lobby.guest #plist{margin-top:22px}
 .qrcard{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:16px}
 .qr{width:200px;height:200px;flex:none;background:#fff;border-radius:12px;padding:6px}.qr svg{width:100%;height:100%;display:block}
 .qrcard .big{font-size:48px}
@@ -80,6 +84,7 @@ input{font:700 16px Inter,system-ui,sans-serif;min-height:48px;padding:0 14px;bo
 .note{color:var(--dim);font-size:14px}
 </style>
 <section id="lobby" class="hide">
+  <div class="gwait" id="gwait"><div class="spin"></div><h2 class="gw1">please wait, the host is choosing the game</h2><p class="gw2">lobby <b id="gcode2"></b> · <span id="gcount"></span></p></div>
   <div class="qrcard"><div class="qr" id="lqr"></div><div><h2>Scan to join</h2><div class="big" id="lcode"></div><p class="note">Point your phone camera at the code, or share the link:</p><div class="row"><button class="ghost" id="copylink">Copy invite link</button></div></div></div>
   <p class="note">No camera? Friends can open the site and type the code instead. <b id="hostnote">Keep this screen on: your phone is running the table.</b></p>
   <div class="modes" id="modes"><button data-m="p10">Scott's 10<small>2–10 players</small></button><button data-m="bj">Blackjack<small>1–10 vs the dealer</small></button><button data-m="wg">Word Rush<small>1–10, most words wins</small></button></div>
@@ -1393,7 +1398,7 @@ function render(){renderChat();{const dk=!$('bjdock').classList.contains('hide')
   if(!G){return}
   if(G.status==='lobby'){show('lobby');$('lcode').textContent=code;paintQR($('lqr'));
     $('plist').innerHTML=pl.map(p=>`<li class="${online.has(p.id)?'':'off'}">${dotHTML(p.id)}<span>${esc(p.name)}${p.id===G.host?' · host':''}${p.id===myId?' (you)':''}</span></li>`).join('');
-    const host=G.host===myId;$('hostnote').classList.toggle('hide',!host);$('startgame').classList.toggle('hide',!host);const bjm=G.mode==='bj'||G.mode==='wg',wgm=G.mode==='wg';$('wgopts').classList.toggle('hide',!wgm);if(wgm){loadDict();$('wsize').value=G.opts?.size||4;$('wtimeo').value=G.opts?.time||120;$('wsize').disabled=$('wtimeo').disabled=!host}document.querySelectorAll('#modes button').forEach(b=>{b.classList.toggle('on',b.dataset.m===(G.mode||'p10'));b.disabled=!host});const gi=GAMES.find(g=>g[0]===(G.mode||'p10')),mn=minOf(G.mode||'p10');$('startgame').textContent=`Start ${gi[1]}`;const mx=maxOf(G.mode||'p10');$('startgame').disabled=pl.length<mn||pl.length>mx;
+    const host=G.host===myId;$('lobby').classList.toggle('guest',!host);$('gcode2').textContent=code;$('gcount').textContent=`${pl.length} ${pl.length===1?'person':'people'} here`;$('hostnote').classList.toggle('hide',!host);$('startgame').classList.toggle('hide',!host);const bjm=G.mode==='bj'||G.mode==='wg',wgm=G.mode==='wg';$('wgopts').classList.toggle('hide',!wgm);if(wgm){loadDict();$('wsize').value=G.opts?.size||4;$('wtimeo').value=G.opts?.time||120;$('wsize').disabled=$('wtimeo').disabled=!host}document.querySelectorAll('#modes button').forEach(b=>{b.classList.toggle('on',b.dataset.m===(G.mode||'p10'));b.disabled=!host});const gi=GAMES.find(g=>g[0]===(G.mode||'p10')),mn=minOf(G.mode||'p10');$('startgame').textContent=`Start ${gi[1]}`;const mx=maxOf(G.mode||'p10');$('startgame').disabled=pl.length<mn||pl.length>mx;
     $('lwait').textContent=host?(pl.length<mn?`${gi[1]} needs at least ${mn} players.`:pl.length>mx?`${gi[1]} allows up to ${mx} players (${pl.length} here). Pick Quick Draw for big groups.`:`${pl.length} players ready.`):'Waiting for the host to start…';return}
   if(!me()){show('pick');$('picks').innerHTML='';G.players.forEach(p=>{const b=document.createElement('button');b.className='ghost';b.textContent=p.name;
       b.onclick=()=>{const old=p.id;myId=old;ls('tr-id',old);render()};$('picks').append(b)});return}
