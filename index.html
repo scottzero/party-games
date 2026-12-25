@@ -6,6 +6,7 @@
 <title>scotts games</title>
 <meta name="claude:search" content="scotts games is a party game site with Scott's 10, a multiplayer rummy-style card game played in the browser, where friends join one table by code from their phones over a direct peer-to-peer connection. Each round players draw, discard and try to lay down a set goal such as two sets of three or a run of seven, climbing ten rungs of a ladder. It looks like a clean, colorful card table and bright tinted number cards in coral, amber, teal and indigo, each with its own shape, wilds and skip cards. It also has a blackjack table for up to ten players against a bouncy rubber-hose-style cartoon dealer face that cycles through expressions, using play-money chips with little faces, party games like Bluff Answers, Most Likely To, Quick Draw, Liar's Dice, Hold'em poker and Hidden Roles, a Word Rush mode where everyone swipes words on the same letter grid against a timer, and a built-in table chat. Similar to rummy and other phase-style card games.">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lilita+One&family=Bungee&display=swap" rel="stylesheet">
 <style>
@@ -29,6 +30,7 @@ input{font:700 16px Inter,system-ui,sans-serif;min-height:48px;padding:0 14px;bo
 #start{max-width:420px;margin:0 auto;padding:12vh 20px 40px;display:grid;gap:28px}
 #start h1{font-size:clamp(38px,8.5vw,58px);line-height:1;color:var(--ink);letter-spacing:-.03em;font-weight:700}#start h1::after{content:''}
 .logo{font-family:Inter,system-ui,sans-serif!important;font-weight:700!important;letter-spacing:-.05em!important;line-height:1!important;color:#111!important;text-transform:lowercase;font-size:clamp(56px,16vw,88px)!important}
+#joinnote{font-size:20px!important;font-weight:600}#start.joining #create,#start.joining .form .row{display:none}#start.joining #joinbig{display:block;background:#111;color:#fff;text-transform:lowercase}#start .linkish{background:none;color:#111;text-decoration:underline;min-height:36px;padding:0;font-weight:500}
 #start p{text-transform:lowercase;color:#111!important;font-size:17px}
 #start button,#start input,#start input::placeholder{text-transform:lowercase}#start #create{background:#111;color:#fff}#start #join{color:#111;border-color:#111}#start input{border-color:#111}.logo span{display:inline-block}.logo span:nth-child(1){color:var(--e);transform:rotate(-3deg)}.logo span:nth-child(2){color:var(--t);transform:rotate(2deg)}.logo span:nth-child(3){color:var(--m);transform:rotate(-1deg)}
 #start p{color:var(--dim);margin:8px 0 20px}
@@ -47,15 +49,22 @@ input{font:700 16px Inter,system-ui,sans-serif;min-height:48px;padding:0 14px;bo
     <p>start a lobby, or join one with a code.</p>
     <div class="form">
       <input id="name" placeholder="Your name" maxlength="14" autocomplete="nickname">
+      <p id="joinnote" class="hide"></p>
+      <button id="joinbig" class="hide">join lobby</button>
       <button id="create">Start a new lobby</button>
       <div class="row"><input id="code" placeholder="Lobby code" maxlength="4" autocapitalize="characters" style="text-transform:uppercase"><button id="join" class="ghost">Join</button></div>
       <div class="err" id="err"></div>
+      <button id="ownlobby" class="linkish hide">or start your own lobby</button>
     </div>
   </div>
 </section>
 
 <style>
 #lobby{max-width:560px;margin:0 auto;padding:28px 16px}
+
+.qrcard{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:16px}
+.qr{width:200px;height:200px;flex:none;background:#fff;border-radius:12px;padding:6px}.qr svg{width:100%;height:100%;display:block}
+.qrcard .big{font-size:48px}
 #lobby h2{font-size:22px;color:var(--dim);font-weight:600}
 .big{font-size:72px;letter-spacing:.12em;color:var(--ink);font-weight:700;line-height:1}
 .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:18px}
@@ -71,9 +80,8 @@ input{font:700 16px Inter,system-ui,sans-serif;min-height:48px;padding:0 14px;bo
 .note{color:var(--dim);font-size:14px}
 </style>
 <section id="lobby" class="hide">
-  <h2>Code</h2>
-  <div class="big" id="lcode"></div>
-  <p class="note">Friends open this same page, type their name and this code, then tap Join. <b id="hostnote">Keep this screen on: your phone is running the table.</b></p>
+  <div class="qrcard"><div class="qr" id="lqr"></div><div><h2>Scan to join</h2><div class="big" id="lcode"></div><p class="note">Point your phone camera at the code, or share the link:</p><div class="row"><button class="ghost" id="copylink">Copy invite link</button></div></div></div>
+  <p class="note">No camera? Friends can open the site and type the code instead. <b id="hostnote">Keep this screen on: your phone is running the table.</b></p>
   <div class="modes" id="modes"><button data-m="p10">Scott's 10<small>2–10 players</small></button><button data-m="bj">Blackjack<small>1–10 vs the dealer</small></button><button data-m="wg">Word Rush<small>1–10, most words wins</small></button></div>
   <div class="wgopts hide" id="wgopts"><label>Board <select id="wsize"><option value="4">4 × 4</option><option value="5">5 × 5</option></select></label><label>Time <select id="wtimeo"><option value="60">1 min</option><option value="120" selected>2 min</option><option value="180">3 min</option></select></label></div>
   <ul id="plist"></ul>
@@ -423,7 +431,9 @@ button.wide{width:100%;margin-top:8px}
 <div id="pxhold" class="hide"><canvas id="pxcanvas" class="hide"></canvas></div>
 </section>
 <button id="menubtn" class="hide" aria-label="Game menu">⋯</button>
-<div id="menu" class="hide"><div><h4>Menu</h4><button id="mrestart" class="ghost">Restart this game</button><button id="mlobby" class="ghost">Back to lobby (pick another game)</button><button id="mleave" class="danger">Leave table</button><button id="mclose" class="ghost">Close</button></div></div>
+<div id="menu" class="hide"><div><h4>Menu</h4><button id="minvite">Invite people (QR code)</button><button id="mrestart" class="ghost">Restart this game</button><button id="mlobby" class="ghost">Back to lobby (pick another game)</button><button id="mleave" class="danger">Leave table</button><button id="mclose" class="ghost">Close</button></div></div>
+<div id="invite" class="hide"><div style="place-self:center;text-align:center;justify-items:center"><h4>Scan to join</h4><div class="qr" id="iqr" style="width:min(70vw,280px);height:min(70vw,280px)"></div><div class="big" id="icode" style="font-size:40px;letter-spacing:.12em;font-weight:700"></div><div class="row" style="justify-content:center"><button id="icopy">Copy invite link</button><button class="ghost" id="iclose">Close</button></div></div></div>
+<style>#invite{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px}#invite>div{background:#fff;color:#111;border-radius:20px;padding:20px;width:100%;max-width:420px;display:grid;gap:12px;animation:pop .35s ease}</style>
 <div id="confirm" class="hide"><div><h4>Are you sure?</h4><p id="cfmsg"></p><div class="row"><button id="cfyes" class="danger">Yes</button><button id="cfno" class="ghost">Cancel</button></div></div></div>
 
 <div class="dock hide" id="dock"><div>
@@ -487,7 +497,19 @@ let store={};try{store=localStorage}catch(e){}
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
 let myId=ls('tr-id');if(!myId){myId=Math.random().toString(36).slice(2,10);ls('tr-id',myId)}
 $('name').value=ls('tr-name')||'';
-if(/^#[A-Z]{4}$/.test(location.hash))$('code').value=location.hash.slice(1);
+const hashCode=/^#[A-Z]{4}$/.test(location.hash)?location.hash.slice(1):null;
+if(hashCode)$('code').value=hashCode;
+const joinURL=()=>location.origin+location.pathname+'#'+code;
+function qrSVG(t){try{const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:6,margin:2,scalable:true})}catch(e){return ''}}
+let qrFor='';function paintQR(el){if(!code)return;const u=joinURL();if(el.dataset.u===u)return;const svg=qrSVG(u);if(svg){el.innerHTML=svg;el.dataset.u=u}else{el.textContent='';setTimeout(()=>{if(code)paintQR(el)},800)}}
+async function copyLink(btn){const u=joinURL();try{await navigator.clipboard.writeText(u);btn.textContent='Link copied!'}catch(e){btn.textContent=u}setTimeout(()=>btn.textContent='Copy invite link',2500)}
+$('copylink').onclick=e=>copyLink(e.target);$('icopy').onclick=e=>copyLink(e.target);
+$('minvite').onclick=()=>{$('menu').classList.add('hide');$('icode').textContent=code;paintQR($('iqr'));$('invite').classList.remove('hide')};
+$('iclose').onclick=()=>$('invite').classList.add('hide');
+function joinMode(c){$('start').classList.add('joining');$('joinnote').classList.remove('hide');$('joinnote').textContent='joining lobby '+c;$('joinbig').classList.remove('hide');$('ownlobby').classList.remove('hide')}
+$('joinbig').onclick=()=>$('join').click();
+$('ownlobby').onclick=()=>{$('start').classList.remove('joining');$('joinnote').classList.add('hide');$('joinbig').classList.add('hide');$('ownlobby').classList.add('hide');$('code').value='';try{history.replaceState(null,'',' ')}catch(e){}};
+$('name').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();($('start').classList.contains('joining')?$('joinbig'):$('create')).click()}});
 
 let chat=[],seenT=Date.now(),chatOpen=false,order=[],online=new Set(),seen={},lastHost=0,wasMine=false,peer=null,conn=null,conns=[],isHost=false,code=null,G=null,pl=[],busy=false,sel=new Set(),slots=[],hopPick=false,wake=null,myNm='';
 const err=m=>$('err').textContent=m||'';
@@ -589,7 +611,7 @@ $('join').onclick=()=>{const n=myName();if(!n)return;const c=$('code').value.tri
   if(!/^[A-Z]{4}$/.test(c))return err('Codes are 4 letters.');if(!window.Peer)return err('Still loading, try again in a second.');
   myNm=n;code=c;G=null;err('Connecting…');connect()};
 function enter(quiet){if(!quiet)err('');try{history.replaceState(null,'','#'+code)}catch(e){}render()}
-function leave(){clearInterval(bjTimer);clearTimeout(wgTimer);clearTimeout(pxTimer);wgKey='';pxKey='';$('menu').classList.add('hide');chat=[];openChat(false);sess(null);ls('tr-state','');try{if(!isHost&&conn?.open&&G?.status==='lobby')conn.send({type:'leave',id:myId})}catch(e){}code=null;
+function leave(){$('invite').classList.add('hide');clearInterval(bjTimer);clearTimeout(wgTimer);clearTimeout(pxTimer);wgKey='';pxKey='';$('menu').classList.add('hide');chat=[];openChat(false);sess(null);ls('tr-state','');try{if(!isHost&&conn?.open&&G?.status==='lobby')conn.send({type:'leave',id:myId})}catch(e){}code=null;
   const p=peer;setTimeout(()=>{try{p?.destroy()}catch(e){}},300);peer=null;conn=null;conns=[];isHost=false;G=null;$('over').classList.add('hide');try{history.replaceState(null,'',' ')}catch(e){}show('start')}
 $('leave').onclick=leave;
 $('home').onclick=leave;
@@ -1369,7 +1391,7 @@ $('mlobby').onclick=()=>ask('End this game and take everyone back to the lobby t
 function render(){renderChat();{const dk=!$('bjdock').classList.contains('hide')?$('bjdock'):$('dock'),bt=(!dk.classList.contains('hide')?dk.offsetHeight+12:20);$('chatbtn').style.bottom=bt+'px';$('menubtn').style.bottom=(bt+62)+'px'}
   if(!code)return show('start');
   if(!G){return}
-  if(G.status==='lobby'){show('lobby');$('lcode').textContent=code;
+  if(G.status==='lobby'){show('lobby');$('lcode').textContent=code;paintQR($('lqr'));
     $('plist').innerHTML=pl.map(p=>`<li class="${online.has(p.id)?'':'off'}">${dotHTML(p.id)}<span>${esc(p.name)}${p.id===G.host?' · host':''}${p.id===myId?' (you)':''}</span></li>`).join('');
     const host=G.host===myId;$('hostnote').classList.toggle('hide',!host);$('startgame').classList.toggle('hide',!host);const bjm=G.mode==='bj'||G.mode==='wg',wgm=G.mode==='wg';$('wgopts').classList.toggle('hide',!wgm);if(wgm){loadDict();$('wsize').value=G.opts?.size||4;$('wtimeo').value=G.opts?.time||120;$('wsize').disabled=$('wtimeo').disabled=!host}document.querySelectorAll('#modes button').forEach(b=>{b.classList.toggle('on',b.dataset.m===(G.mode||'p10'));b.disabled=!host});const gi=GAMES.find(g=>g[0]===(G.mode||'p10')),mn=minOf(G.mode||'p10');$('startgame').textContent=`Start ${gi[1]}`;const mx=maxOf(G.mode||'p10');$('startgame').disabled=pl.length<mn||pl.length>mx;
     $('lwait').textContent=host?(pl.length<mn?`${gi[1]} needs at least ${mn} players.`:pl.length>mx?`${gi[1]} allows up to ${mx} players (${pl.length} here). Pick Quick Draw for big groups.`:`${pl.length} players ready.`):'Waiting for the host to start…';return}
@@ -1424,6 +1446,7 @@ function render(){renderChat();{const dk=!$('bjdock').classList.contains('hide')
     $('next').classList.toggle('hide',G.status==='over')}
 }
 show('start');
+{const S0=sess();if(hashCode&&!(S0&&S0.code===hashCode&&Date.now()-S0.t<12*3600e3)){sess(null);joinMode(hashCode);if(ls('tr-name')){const go=()=>window.Peer?$('join').click():setTimeout(go,200);setTimeout(go,300)}else setTimeout(()=>$('name').focus(),300)}}
 {const S=sess();if(S&&Date.now()-S.t<12*3600e3&&S.code){
   const go=()=>{if(!window.Peer)return setTimeout(go,200);myNm=S.name||'';$('name').value=myNm;
     if(S.host){let st=null;try{st=JSON.parse(ls('tr-state')||'null')}catch(e){}if(st&&st.code===S.code&&st.G)return resumeHost(st)}
